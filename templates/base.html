@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}智能问答助手{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="top-nav">
+    <div class="logo">智能问答助手</div>
+    <nav>
+        <a href="{{ url_for('home') }}">首页</a>
+        <a href="{{ url_for('kb_list') }}">知识库</a>
+        <a href="{{ url_for('chat_page') }}">聊天</a>
+    </nav>
+</header>
+<main class="page-wrap">
+    {% block content %}{% endblock %}
+</main>
+</body>
+</html>

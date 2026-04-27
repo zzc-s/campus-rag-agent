@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}文档管理 - {{ kb.name }}{% endblock %}
+{% block content %}
+<section class="card">
+    <div class="crumb">首页 / 知识库 / {{ kb.name }}</div>
+    <h2>文档管理</h2>
+    <form class="upload-row" method="post" action="{{ url_for('kb_upload', kb_name=kb.name) }}" enctype="multipart/form-data">
+        <input type="file" name="file" />
+        <button class="btn btn-primary" type="submit">上传文档</button>
+    </form>
+</section>
+
+<section class="card">
+    <table>
+        <thead>
+        <tr>
+            <th>文档名称</th>
+            <th>状态</th>
+            <th>块数</th>
+            <th>文件大小</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for doc in kb.documents %}
+        <tr>
+            <td>{{ doc.name }}</td>
+            <td><span class="status-ok">已完成</span></td>
+            <td>{{ doc.chunks }}</td>
+            <td>{{ "%.2f"|format(doc.size_kb) }} KB</td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="4" class="muted">还没有文档，先上传一个文件吧。</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

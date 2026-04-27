@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}知识库 - 智能问答助手{% endblock %}
+{% block content %}
+<section class="card">
+    <form class="search-row" method="get" action="{{ url_for('kb_list') }}">
+        <input type="text" name="q" value="{{ search }}" placeholder="搜索知识库名称或描述..." />
+        <button class="btn btn-primary" type="submit">搜索</button>
+    </form>
+</section>
+
+<section class="card">
+    <h2>创建知识库</h2>
+    <form class="create-form" method="post" action="{{ url_for('kb_create') }}">
+        <input type="text" name="name" placeholder="知识库名称（必填）" />
+        <input type="text" name="description" placeholder="知识库描述（可选）" />
+        <button class="btn btn-primary" type="submit">创建知识库</button>
+    </form>
+</section>
+
+<section class="grid">
+    {% for name, kb in items %}
+    <article class="kb-card">
+        <div class="img-box"></div>
+        <h3>{{ name }}</h3>
+        <p>{{ kb.description if kb.description else "无描述" }}</p>
+        <div class="tag-line">文档数：{{ kb.documents|length }}</div>
+        <div class="actions">
+            <a class="btn btn-info" href="{{ url_for('kb_docs', kb_name=name) }}">进入</a>
+            <a class="btn btn-warn" href="{{ url_for('chat_page', kb=name) }}">去聊天</a>
+        </div>
+    </article>
+    {% else %}
+    <article class="empty">
+        暂无知识库，请先创建一个。
+    </article>
+    {% endfor %}
+</section>
+{% endblock %}

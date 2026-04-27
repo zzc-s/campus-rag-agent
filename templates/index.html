@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}首页 - 智能问答助手{% endblock %}
+{% block content %}
+<section class="hero">
+    <h1>智能问答助手</h1>
+    <p>基于 Python + RAG 的知识问答平台，支持知识库管理、文档上传与智能问答。</p>
+    <div class="hero-actions">
+        <a class="btn btn-light" href="{{ url_for('kb_list') }}">知识库管理</a>
+        <a class="btn btn-ghost" href="{{ url_for('chat_page') }}">开始聊天</a>
+    </div>
+</section>
+
+<section class="quick-start">
+    <h2>快速开始</h2>
+    <div class="steps">
+        <article>
+            <span>1</span>
+            <h3>创建知识库</h3>
+            <p>先创建一个业务主题知识库，例如“房屋租赁”、“校园办事”。</p>
+        </article>
+        <article>
+            <span>2</span>
+            <h3>上传文档</h3>
+            <p>在文档管理页面上传 PDF / TXT / MD 文档用于问答检索。</p>
+        </article>
+        <article>
+            <span>3</span>
+            <h3>开始问答</h3>
+            <p>切换到聊天页，选择知识库后提问，系统返回答案和参考片段。</p>
+        </article>
+    </div>
+</section>
+{% endblock %}
