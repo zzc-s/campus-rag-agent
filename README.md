@@ -1,24 +1,69 @@
-# 智能问答助手（纯 Python 版）
+# campus-rag-agent
 
-本项目当前包含两部分：
+校园知识库问答系统，当前为 **Python 版**，包含：
 
-- `Flask` 多页面演示应用（可视化知识库与聊天页面）
-- `FastAPI` Agent API（对齐 Java 版接口命名：`/api/agent/*`）
-- `SQLite` 本地持久化（知识库/文档/会话会落盘，重启后保留）
+- `Flask` 多页面演示应用
+- `FastAPI` Agent API
+- `SQLAlchemy` 持久化层
+- 默认 `SQLite` 落盘，可切换到 `MySQL`
+
+项目适合做课程演示、RAG 入门练习和后续企业化扩展。
+
+## 核心能力
+
+### 页面端（Flask）
+- 知识库列表与搜索
+- 创建知识库
+- 上传文档到知识库
+- 多知识库切换聊天
+- 回答先给结论，再展示引用片段
+- 支持 `txt / md / docx`
+
+### API 端（FastAPI）
+- `GET /api/agent/health`
+- `POST /api/agent/chat`
+- `POST /api/agent/chat/session`
+- `POST /api/agent/ingest`
+- `POST /api/agent/upload`
+- `POST /api/agent/ask`
+- `POST /api/agent/ask/session`
+- `GET /api/agent/session/{sessionId}`
+- `POST /api/agent/session/clear?sessionId=...`
+
+### 工程特性
+- 统一错误 JSON
+- 简单限流
+- 会话上下文
+- 本地持久化
+- 可切换 MySQL
+- 样例数据与 SQL 初始化文件
+
+## 当前技术栈
+
+- Python 3.10+
+- Flask
+- FastAPI
+- OpenAI Python SDK
+- SQLAlchemy
+- PyMySQL
+- python-docx
 
 ## 项目结构
 
 ```text
 campus-rag-agent/
-├─ app.py
+├─ app.py                    # Flask 页面入口
 ├─ agent_api/
 │  ├─ __init__.py
-│  └─ main.py
+│  └─ main.py               # FastAPI 接口入口
+├─ persistence.py           # 持久化层（SQLite/MySQL）
 ├─ data/
-│  └─ app.db
+│  └─ app.db                # 默认 SQLite 数据库（本地生成）
 ├─ sample_data/
-│  └─ demo_kbs.json
-├─ seed_demo_data.py
+│  └─ demo_kbs.json         # 演示知识库源数据
+├─ sql/
+│  └─ campus_rag.sql        # MySQL 初始化/导出 SQL
+├─ seed_demo_data.py        # 一键灌入演示数据
 ├─ requirements.txt
 ├─ templates/
 │  ├─ base.html
@@ -30,59 +75,61 @@ campus-rag-agent/
    └─ style.css
 ```
 
-## 一、先安装 Python（如果你还没装）
+## 快速开始
 
-1. 下载安装 Python 3.10+（推荐 3.11/3.12）
-2. 安装时勾选 `Add python.exe to PATH`
-3. 打开新 PowerShell，执行：
-
-```powershell
-python --version
-```
-
-如果能看到版本号，说明安装成功。
-
-## 二、编译/运行（Windows PowerShell）
-
-进入项目目录后执行：
+### 1. 安装依赖
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
+```
+
+### 2. 启动页面版（Flask）
+
+```powershell
 python app.py
 ```
 
-启动后访问：
+浏览器访问：
 
 - `http://127.0.0.1:8000/`
 
-## 三、运行 Agent API（FastAPI）
-
-如果你要按“Python-Agent-初学路线”验证 API 闭环，运行：
+### 3. 启动接口版（FastAPI）
 
 ```powershell
-.\.venv\Scripts\Activate.ps1
-uvicorn agent_api.main:app --host 0.0.0.0 --port 8001 --reload
+uvicorn agent_api.main:app --host 127.0.0.1 --port 8001 --reload
 ```
 
-> 说明：`0.0.0.0` 是服务监听地址（启动参数），浏览器访问请使用 `127.0.0.1` 或 `localhost`。
+Swagger 地址：
 
-接口地址：
+- `http://127.0.0.1:8001/docs`
 
-- `http://127.0.0.1:8001/docs`（Swagger）
-- `GET /api/agent/health`
-- `POST /api/agent/chat`
-- `POST /api/agent/chat/session`
-- `POST /api/agent/ingest`
-- `POST /api/agent/upload`（multipart/form-data）
-- `POST /api/agent/ask`
-- `POST /api/agent/ask/session`
-- `GET /api/agent/session/{sessionId}`
-- `POST /api/agent/session/clear?sessionId=...`
+> 如果你运行配置里写的是 `--host 0.0.0.0`，那只是监听地址；浏览器访问仍然请使用 `127.0.0.1` 或 `localhost`。
 
-### 示例请求
+## API 示例
+
+### 健康检查
+
+`GET /api/agent/health`
+
+返回示例：
+
+```json
+{
+  "status": "ok",
+  "documents": 6,
+  "chunks": 12,
+  "kbMode": "in-memory",
+  "llmBaseUrl": "https://api.deepseek.com/v1",
+  "llmModel": "deepseek-chat",
+  "timeoutSeconds": 120,
+  "time": "2026-04-28T08:00:00Z"
+}
+```
+
+### 导入文本知识
 
 `POST /api/agent/ingest`
 
@@ -93,6 +140,8 @@ uvicorn agent_api.main:app --host 0.0.0.0 --port 8001 --reload
 }
 ```
 
+### RAG 问答
+
 `POST /api/agent/ask/session`
 
 ```json
@@ -102,16 +151,18 @@ uvicorn agent_api.main:app --host 0.0.0.0 --port 8001 --reload
 }
 ```
 
-`POST /api/agent/upload`（form-data）
+### 上传文件
 
-- `file`: 文件（txt/md/docx）
-- `docId`: 可选
+`POST /api/agent/upload`
 
-> 说明：当前检索为“关键词重叠打分 + 中文 bigram 增强”的教学版，便于先跑通流程；后续可替换为 embedding + 向量库。
+表单字段：
 
-## 四、错误返回与限流
+- `file`：必填，支持 `txt / md / docx`
+- `docId`：可选
 
-统一错误 JSON 格式：
+## 错误返回格式
+
+统一错误 JSON：
 
 ```json
 {
@@ -127,53 +178,48 @@ uvicorn agent_api.main:app --host 0.0.0.0 --port 8001 --reload
 - HTTP 429
 - `code = RATE_LIMIT`
 
-## 五、可配置项（环境变量）
+## 配置项
 
-- `AGENT_RATE_LIMIT_MAX_REQUESTS_PER_MINUTE`：每分钟每 IP 限流（默认 60）
-- `AGENT_UPLOAD_MAX_BYTES`：上传大小上限（默认 5242880）
-- `LLM_OPENAI_TIMEOUT_SECONDS`：LLM 调用超时秒数（默认 120）
-- `OPENAI_BASE_URL`：模型网关地址
-- `OPENAI_MODEL`：模型名称
-- `OPENAI_API_KEY`：模型 key
-- `KB_MODE`：知识库模式标识（默认 `in-memory`，当前展示用途）
-- `DATABASE_URL`：数据库连接串（默认 SQLite；生产建议 MySQL）
+通过环境变量配置：
 
-## 六、数据持久化说明
+- `OPENAI_API_KEY`
+- `OPENAI_BASE_URL`
+- `OPENAI_MODEL`
+- `LLM_OPENAI_TIMEOUT_SECONDS`
+- `AGENT_RATE_LIMIT_MAX_REQUESTS_PER_MINUTE`
+- `AGENT_UPLOAD_MAX_BYTES`
+- `KB_MODE`
+- `DATABASE_URL`
 
-- 默认使用 `SQLite`，数据库文件：`data/app.db`
-- `Flask` 页面上传的知识库与聊天记录会持久化
-- `FastAPI` 的 chunks 与 session 历史也会持久化
-- 删除 `data/app.db` 可重置本地数据
-- 项目内已提供 `sample_data/demo_kbs.json`，可用于生成多知识库演示数据
+### 默认数据库
 
-切换 MySQL（企业部署）：
+如果不配置 `DATABASE_URL`，默认使用本地 SQLite：
+
+- `data/app.db`
+
+### 切换 MySQL
 
 ```text
 DATABASE_URL=mysql+pymysql://用户名:密码@127.0.0.1:3306/campus_rag?charset=utf8mb4
 ```
 
-> 首次启动会自动建表（`knowledge_bases`、`documents`、`chat_messages`、`rag_chunks`、`rag_sessions`）。
+> 首次启动会自动建表：`knowledge_bases`、`documents`、`chat_messages`、`rag_chunks`、`rag_sessions`
 
-## 六点五、从 SQL 文件导入（MySQL）
+## 数据初始化
 
-如果你已经导出了数据库（例如 Navicat 导出），可以直接使用项目内的 SQL 文件初始化：
-
-- 文件位置：`sql/campus_rag.sql`
-
-导入方式：
-
-- **Navicat**：右键库 `campus_rag` -> 运行 SQL 文件 -> 选择 `sql/campus_rag.sql` -> 执行
-- **命令行（可选）**：
+### 方式 1：运行演示数据脚本
 
 ```powershell
-mysql -uroot -p campus_rag < sql/campus_rag.sql
+python seed_demo_data.py
 ```
 
-> 提示：该 SQL 会 `DROP TABLE IF EXISTS` 后重建表并写入示例数据，请在空库或测试库中使用。
+作用：
 
-## 七、批量导入演示数据
+- 默认写入 `data/app.db`
+- 如果已配置 `DATABASE_URL`，则写入对应数据库
+- 会清空现有知识库/文档/会话，再重新导入演示数据
 
-项目已内置多套知识库样例，包括：
+内置的演示知识库包括：
 
 - 图书馆小知识
 - 教务处办事指南
@@ -182,29 +228,61 @@ mysql -uroot -p campus_rag < sql/campus_rag.sql
 - 实验室安全规范
 - 校园生活服务
 
-一键生成本地演示数据库：
+### 方式 2：直接导入 SQL
+
+项目内提供：
+
+- `sql/campus_rag.sql`
+
+导入方法：
+
+- **Navicat**：右键库 `campus_rag` -> 运行 SQL 文件 -> 选择 `sql/campus_rag.sql`
+- **命令行**：
 
 ```powershell
-python seed_demo_data.py
+mysql -uroot -p campus_rag < sql/campus_rag.sql
 ```
 
-说明：
+> 注意：该 SQL 会 `DROP TABLE IF EXISTS` 后重建并写入示例数据，请在测试库或空库中使用。
 
-- 默认写入 `data/app.db`
-- 如果配置了 `DATABASE_URL`，则会写入你指定的数据库（例如 MySQL）
-- 该脚本会清空现有知识库/文档/会话后重新灌入演示数据
+## 当前实现说明
 
-如果你要把演示数据库一起打包到远程仓库，可在确认内容均为样例数据后，一并提交 `data/app.db`。
+### 已完成
+- 页面端知识库与聊天演示
+- API 端问答、上传、会话、健康检查
+- `docx` 文本提取
+- SQLite / MySQL 持久化切换
+- 样例数据导入脚本
+- MySQL SQL 导出文件
 
-## 八、常见问题
+### 当前仍是教学版/演示版的部分
+- 检索仍以关键词重叠 + 中文 bigram 增强为主
+- 尚未接入真实 embedding 向量库
+- 尚未做权限体系、多租户、后台管理、评测系统
 
-- 提示 `python 不是内部或外部命令`：Python 未安装或未加入 PATH，重新安装并勾选 PATH。
-- PowerShell 禁止执行脚本：先执行
+## 常见问题
+
+- `python 不是内部或外部命令`：Python 未安装或未加入 PATH
+- PowerShell 禁止执行脚本：
 
 ```powershell
 Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 ```
 
-然后再激活虚拟环境。
+- `No module named uvicorn` / `No module named fastapi`：当前解释器未安装依赖，重新执行 `pip install -r requirements.txt`
+- 页面重启后数据丢失：检查是否用了默认 SQLite，或者是否删除了 `data/app.db`
+- 端口占用：修改 `app.py` 或 `uvicorn` 启动端口
 
-- 端口被占用：修改 `app.py` 末尾的 `port=8000` 为其他端口，例如 `8001`。
+## 仓库建议
+
+建议提交：
+
+- 代码文件
+- `sample_data/demo_kbs.json`
+- `seed_demo_data.py`
+- `sql/campus_rag.sql`
+
+默认不建议提交：
+
+- `data/app.db`（除非你明确要把演示成品数据库一起带走）
+- `.idea/workspace.xml`
