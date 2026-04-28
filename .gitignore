@@ -1,0 +1,5 @@
+data/app.db
+data/*.db
+
+.idea/workspace.xml
+
