@@ -1,3 +1,4 @@
+/* 全局布局与基础颜色。 */
 * { box-sizing: border-box; }
 body {
     margin: 0;
@@ -18,6 +19,7 @@ body {
 .top-nav a { color: #fff; text-decoration: none; margin-left: 16px; }
 .page-wrap { max-width: 1200px; margin: 18px auto; padding: 0 14px 30px; }
 
+/* 首页 Hero 与快速开始区。 */
 .hero {
     background: linear-gradient(90deg, #3289f5, #17b5df);
     color: #fff;
@@ -49,6 +51,7 @@ body {
     align-items: center; justify-content: center; font-weight: 700;
 }
 
+/* 卡片、表单和知识库列表。 */
 .card {
     background: #fff;
     border-radius: 12px;
@@ -125,6 +128,7 @@ th, td { padding: 10px 8px; border-bottom: 1px solid #edf2f7; text-align: left; 
 }
 .muted { color: #6b7280; }
 
+/* 聊天页双栏布局与消息气泡。 */
 .chat-layout {
     display: grid;
     grid-template-columns: 280px 1fr;
@@ -166,6 +170,7 @@ th, td { padding: 10px 8px; border-bottom: 1px solid #edf2f7; text-align: left; 
 }
 .chat-form { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
 
+/* 基础响应式处理。 */
 @media (max-width: 900px) {
     .hero h1 { font-size: 34px; }
     .steps { grid-template-columns: 1fr; }

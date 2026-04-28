@@ -25,6 +25,7 @@ from persistence import (
 
 @dataclass
 class Document:
+    """页面端使用的文档视图模型。"""
     name: str
     content: str
     size_kb: float
@@ -37,6 +38,7 @@ class Document:
 
 @dataclass
 class KnowledgeBase:
+    """页面端使用的知识库视图模型。"""
     name: str
     description: str
     documents: List[Document] = field(default_factory=list)
@@ -49,6 +51,7 @@ chat_store: Dict[str, List[dict]] = {}
 def create_app() -> Flask:
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
+    # 页面服务启动时先建表，再把已有数据加载到内存，便于模板直接读取。
     init_persistence()
     _load_state_from_storage()
 
@@ -134,6 +137,7 @@ def create_app() -> Flask:
 
 
 def _to_document(file: FileStorage) -> Document:
+    """把上传文件统一转换成页面层可用的 Document 对象。"""
     filename = file.filename or "unknown"
     raw = file.read()
     content = _parse_content_by_suffix(raw, filename)
@@ -142,6 +146,7 @@ def _to_document(file: FileStorage) -> Document:
 
 
 def _decode_file_bytes(raw: bytes) -> str:
+    """按常见中文/英文编码兜底解码纯文本文件。"""
     for enc in ("utf-8", "gbk", "latin-1"):
         try:
             return raw.decode(enc)
@@ -151,12 +156,14 @@ def _decode_file_bytes(raw: bytes) -> str:
 
 
 def _parse_docx_bytes(raw: bytes) -> str:
+    """提取 docx 段落文本，避免把二进制内容直接入库。"""
     doc = DocxDocument(BytesIO(raw))
     lines = [p.text.strip() for p in doc.paragraphs if p.text and p.text.strip()]
     return "\n".join(lines).strip()
 
 
 def _parse_content_by_suffix(raw: bytes, filename: str) -> str:
+    """根据文件后缀选择合适的解析策略。"""
     suffix = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
     if suffix == "docx":
         try:
@@ -167,6 +174,7 @@ def _parse_content_by_suffix(raw: bytes, filename: str) -> str:
 
 
 def _answer_from_kb(kb_name: str, question: str) -> tuple[str, List[str]]:
+    """页面端问答主流程：检索片段，再生成最终回答。"""
     kb = kb_store.get(kb_name)
     if not kb or not kb.documents:
         return "当前知识库还没有文档，请先上传文档。", []
@@ -202,6 +210,7 @@ def _answer_from_kb(kb_name: str, question: str) -> tuple[str, List[str]]:
 
 
 def _tokenize_for_search(question: str) -> List[str]:
+    """对中文问句做轻量拆分，提升“几点/闭馆/电话”等问法的命中率。"""
     q = question.strip().lower()
     base = [t for t in re.split(r"\W+", q) if len(t) > 1]
     cjk = [q[i : i + 2] for i in range(len(q) - 1) if "\u4e00" <= q[i] <= "\u9fff" and "\u4e00" <= q[i + 1] <= "\u9fff"]
@@ -214,6 +223,7 @@ def _tokenize_for_search(question: str) -> List[str]:
 
 
 def _generate_answer_from_refs(question: str, refs: List[str]) -> str:
+    """基于命中片段生成结论；没配 LLM 时自动走本地规则兜底。"""
     api_key = os.getenv("OPENAI_API_KEY", "").strip()
     base_url = os.getenv("OPENAI_BASE_URL", "https://api.deepseek.com/v1").strip()
     model = os.getenv("OPENAI_MODEL", "deepseek-chat").strip()
@@ -250,6 +260,7 @@ def _generate_answer_from_refs(question: str, refs: List[str]) -> str:
 
 
 def _fallback_answer(question: str, refs: List[str]) -> str:
+    """在未接入模型或模型失败时，给出最基础的规则型答案。"""
     text = " ".join(refs)
     time_hit = re.search(r"(\d{1,2}:\d{2})\s*[-~到至]\s*(\d{1,2}:\d{2})", text)
     if time_hit:
@@ -266,6 +277,7 @@ def _fallback_answer(question: str, refs: List[str]) -> str:
 
 
 def _load_state_from_storage() -> None:
+    """把持久化层中的知识库、文档和聊天记录恢复到页面内存。"""
     kb_store.clear()
     chat_store.clear()
     kbs, docs, chats = load_flask_state()

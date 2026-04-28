@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}智能聊天 - 智能问答助手{% endblock %}
 {% block content %}
+<!-- 左侧负责切换知识库，右侧展示对话流。 -->
 <section class="chat-layout">
     <aside class="chat-side card">
         <h3>对话管理</h3>
@@ -22,6 +23,7 @@
             <div class="chip">{{ selected if selected else "未选择知识库" }}</div>
         </div>
 
+        <!-- 聊天记录保留回答和引用，便于演示“先回答，再给证据”。 -->
         <div class="chat-stream">
             {% for item in messages %}
             <div class="bubble user">

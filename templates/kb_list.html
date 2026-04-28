@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}知识库 - 智能问答助手{% endblock %}
 {% block content %}
+<!-- 搜索和新建入口放在同一页，便于快速管理知识库。 -->
 <section class="card">
     <form class="search-row" method="get" action="{{ url_for('kb_list') }}">
         <input type="text" name="q" value="{{ search }}" placeholder="搜索知识库名称或描述..." />
@@ -17,6 +18,7 @@
     </form>
 </section>
 
+<!-- 下方卡片直接展示每个知识库的摘要和跳转入口。 -->
 <section class="grid">
     {% for name, kb in items %}
     <article class="kb-card">

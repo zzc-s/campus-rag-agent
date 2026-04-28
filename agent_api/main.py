@@ -30,10 +30,12 @@ except Exception:  # pragma: no cover
 
 
 def now_iso() -> str:
+    """统一生成 UTC 时间戳，便于错误体和健康检查输出。"""
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
 def get_cfg_int(name: str, default: int) -> int:
+    """从环境变量读取整数配置，读取失败时回退默认值。"""
     try:
         return int(os.getenv(name, str(default)))
     except ValueError:
@@ -60,6 +62,7 @@ LIMITED_PATHS = {
 
 @dataclass
 class Chunk:
+    """API 侧检索片段的内存表示。"""
     doc_id: str
     text: str
 
@@ -70,6 +73,7 @@ RATE_COUNTERS: DefaultDict[str, deque[float]] = defaultdict(deque)
 
 
 class ApiErrorResponse(BaseModel):
+    """统一错误返回体。"""
     code: str
     message: str
     timestamp: str
@@ -96,11 +100,13 @@ class ChatResponse(BaseModel):
 
 
 def api_error(status: int, code: str, message: str, path: str) -> JSONResponse:
+    """构造统一错误 JSON，避免前端处理多种异常格式。"""
     body = ApiErrorResponse(code=code, message=message, timestamp=now_iso(), path=path)
     return JSONResponse(status_code=status, content=body.model_dump())
 
 
 def split_text(content: str, chunk_size: int = 300) -> List[str]:
+    """按固定长度切片，先跑通最小 RAG 链路。"""
     normalized = re.sub(r"\s+", " ", content).strip()
     if not normalized:
         return []
@@ -108,6 +114,7 @@ def split_text(content: str, chunk_size: int = 300) -> List[str]:
 
 
 def decode_text_bytes(raw: bytes) -> str:
+    """按常见编码尝试解码上传的纯文本文件。"""
     for enc in ("utf-8", "gbk", "latin-1"):
         try:
             return raw.decode(enc)
@@ -117,24 +124,28 @@ def decode_text_bytes(raw: bytes) -> str:
 
 
 def parse_docx_bytes(raw: bytes) -> str:
+    """读取 docx 段落文本，用于上传入库。"""
     doc = DocxDocument(BytesIO(raw))
     lines = [p.text.strip() for p in doc.paragraphs if p.text and p.text.strip()]
     return "\n".join(lines).strip()
 
 
 def parse_upload_content(raw: bytes, suffix: str) -> str:
+    """根据文件类型选择文本解析方式。"""
     if suffix == "docx":
         return parse_docx_bytes(raw)
     return decode_text_bytes(raw)
 
 
 def tokenize_for_retrieve(q: str) -> List[str]:
+    """对中文问题做轻量 token 化，提升中文问答召回率。"""
     base = [t for t in re.split(r"\W+", q.lower()) if len(t) > 1]
     cjk = [q[i : i + 2] for i in range(len(q) - 1) if "\u4e00" <= q[i] <= "\u9fff" and "\u4e00" <= q[i + 1] <= "\u9fff"]
     return list(dict.fromkeys(base + cjk))
 
 
 def retrieve(question: str, top_k: int = 3) -> List[str]:
+    """当前教学版检索：基于关键词重叠进行简单排序。"""
     tokens = tokenize_for_retrieve(question)
     scored = []
     for c in CHUNKS:
@@ -147,11 +158,13 @@ def retrieve(question: str, top_k: int = 3) -> List[str]:
 
 
 def session_context(session_id: str, turns: int = 6) -> str:
+    """把最近几轮会话拼成上下文，供模型理解指代关系。"""
     history = SESSIONS.get(session_id, [])
     return "\n".join(history[-turns:])
 
 
 def call_llm(question: str, refs: List[str], memory_context: str = "") -> str:
+    """统一封装模型调用；未配置模型时回退到本地说明文本。"""
     api_key = os.getenv("OPENAI_API_KEY")
     context = "\n".join(refs) if refs else "无可用知识片段"
     system_prompt = (
@@ -183,6 +196,7 @@ def call_llm(question: str, refs: List[str], memory_context: str = "") -> str:
 
 
 def append_turn(session_id: str, q: str, a: str) -> None:
+    """内存与持久化双写会话记录。"""
     SESSIONS[session_id].append(f"Q: {q}")
     SESSIONS[session_id].append(f"A: {a}")
     SESSIONS[session_id] = SESSIONS[session_id][-20:]
@@ -195,6 +209,7 @@ app = FastAPI(title="Campus RAG Agent API", version="0.2.0")
 
 @app.on_event("startup")
 def load_persistent_state() -> None:
+    """服务启动时，把数据库中的片段和会话恢复到内存。"""
     init_persistence()
     CHUNKS.clear()
     SESSIONS.clear()
@@ -207,6 +222,7 @@ def load_persistent_state() -> None:
 
 @app.middleware("http")
 async def rate_limit_middleware(request: Request, call_next):
+    """对核心写接口和问答接口做简单按 IP 限流。"""
     if request.url.path not in LIMITED_PATHS:
         return await call_next(request)
 
@@ -224,6 +240,7 @@ async def rate_limit_middleware(request: Request, call_next):
 
 @app.exception_handler(RequestValidationError)
 async def validation_error_handler(request: Request, exc: RequestValidationError):
+    """把 Pydantic 校验异常转成统一错误体。"""
     msg = "请求参数不合法"
     if exc.errors():
         first = exc.errors()[0]
@@ -245,6 +262,7 @@ async def http_error_handler(request: Request, exc: HTTPException):
 
 @app.exception_handler(Exception)
 async def generic_error_handler(request: Request, exc: Exception):
+    """兜底异常处理，避免直接暴露默认 HTML 错误页。"""
     return api_error(500, "INTERNAL_ERROR", str(exc), request.url.path)
 
 

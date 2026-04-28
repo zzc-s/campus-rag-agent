@@ -21,6 +21,7 @@ DATA_FILE = ROOT / "sample_data" / "demo_kbs.json"
 
 
 def split_text(content: str, chunk_size: int = 300) -> list[str]:
+    """和主项目保持一致的简单切片策略。"""
     content = " ".join(content.split()).strip()
     if not content:
         return []
@@ -28,6 +29,7 @@ def split_text(content: str, chunk_size: int = 300) -> list[str]:
 
 
 def reset_tables() -> None:
+    """重灌演示数据前先清空旧表，保证结果可复现。"""
     with Session(ENGINE) as s:
         s.query(RagSessionRow).delete()
         s.query(RagChunkRow).delete()
@@ -38,6 +40,7 @@ def reset_tables() -> None:
 
 
 def seed() -> None:
+    """把 sample_data 中的知识库写入当前配置的数据库。"""
     init_persistence()
     reset_tables()
 
