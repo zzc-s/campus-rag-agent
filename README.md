@@ -16,6 +16,9 @@ campus-rag-agent/
 │  └─ main.py
 ├─ data/
 │  └─ app.db
+├─ sample_data/
+│  └─ demo_kbs.json
+├─ seed_demo_data.py
 ├─ requirements.txt
 ├─ templates/
 │  ├─ base.html
@@ -141,6 +144,7 @@ uvicorn agent_api.main:app --host 0.0.0.0 --port 8001 --reload
 - `Flask` 页面上传的知识库与聊天记录会持久化
 - `FastAPI` 的 chunks 与 session 历史也会持久化
 - 删除 `data/app.db` 可重置本地数据
+- 项目内已提供 `sample_data/demo_kbs.json`，可用于生成多知识库演示数据
 
 切换 MySQL（企业部署）：
 
@@ -150,7 +154,49 @@ DATABASE_URL=mysql+pymysql://用户名:密码@127.0.0.1:3306/campus_rag?charset=
 
 > 首次启动会自动建表（`knowledge_bases`、`documents`、`chat_messages`、`rag_chunks`、`rag_sessions`）。
 
-## 七、常见问题
+## 六点五、从 SQL 文件导入（MySQL）
+
+如果你已经导出了数据库（例如 Navicat 导出），可以直接使用项目内的 SQL 文件初始化：
+
+- 文件位置：`sql/campus_rag.sql`
+
+导入方式：
+
+- **Navicat**：右键库 `campus_rag` -> 运行 SQL 文件 -> 选择 `sql/campus_rag.sql` -> 执行
+- **命令行（可选）**：
+
+```powershell
+mysql -uroot -p campus_rag < sql/campus_rag.sql
+```
+
+> 提示：该 SQL 会 `DROP TABLE IF EXISTS` 后重建表并写入示例数据，请在空库或测试库中使用。
+
+## 七、批量导入演示数据
+
+项目已内置多套知识库样例，包括：
+
+- 图书馆小知识
+- 教务处办事指南
+- 宿舍与后勤
+- 奖助学金政策
+- 实验室安全规范
+- 校园生活服务
+
+一键生成本地演示数据库：
+
+```powershell
+python seed_demo_data.py
+```
+
+说明：
+
+- 默认写入 `data/app.db`
+- 如果配置了 `DATABASE_URL`，则会写入你指定的数据库（例如 MySQL）
+- 该脚本会清空现有知识库/文档/会话后重新灌入演示数据
+
+如果你要把演示数据库一起打包到远程仓库，可在确认内容均为样例数据后，一并提交 `data/app.db`。
+
+## 八、常见问题
 
 - 提示 `python 不是内部或外部命令`：Python 未安装或未加入 PATH，重新安装并勾选 PATH。
 - PowerShell 禁止执行脚本：先执行
